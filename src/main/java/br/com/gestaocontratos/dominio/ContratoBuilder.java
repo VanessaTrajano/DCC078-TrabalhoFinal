@@ -1,6 +1,7 @@
 package br.com.gestaocontratos.dominio;
 
 import br.com.gestaocontratos.estrutura.SecaoContrato;
+import br.com.gestaocontratos.operacoes.EstrategiaTributariaFactory;
 
 public class ContratoBuilder {
 
@@ -63,6 +64,11 @@ public class ContratoBuilder {
 
     public ContratoBuilder setEstrutura(SecaoContrato estrutura) {
         contrato.setEstrutura(estrutura);
+        return this;
+    }
+
+    public ContratoBuilder setEstrategiaTributaria(String nomeEstrategia) {
+        contrato.setEstrategiaTributaria(EstrategiaTributariaFactory.obterEstrategia(nomeEstrategia));
         return this;
     }
 }

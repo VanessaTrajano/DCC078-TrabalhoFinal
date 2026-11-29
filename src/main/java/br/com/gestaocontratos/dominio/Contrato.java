@@ -5,6 +5,8 @@ import br.com.gestaocontratos.estrutura.SecaoContrato;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Observable;
+import br.com.gestaocontratos.estrutura.CalculoFinanceiroVisitor;
+import br.com.gestaocontratos.operacoes.EstrategiaTributaria;
 
 public class Contrato extends Observable implements Cloneable {
 
@@ -16,6 +18,7 @@ public class Contrato extends Observable implements Cloneable {
     private SecaoContrato estrutura;
     private ContratoEstado estado;
     private List<ContratoEstado> memento = new ArrayList<>();
+    private EstrategiaTributaria estrategiaTributaria;
 
     public Contrato() {
         this.estado = ContratoEstadoRascunho.getInstance();
@@ -116,6 +119,20 @@ public class Contrato extends Observable implements Cloneable {
 
     public void setEstrutura(SecaoContrato estrutura) {
         this.estrutura = estrutura;
+    }
+
+    public EstrategiaTributaria getEstrategiaTributaria() {
+        return estrategiaTributaria;
+    }
+
+    public void setEstrategiaTributaria(EstrategiaTributaria estrategiaTributaria) {
+        this.estrategiaTributaria = estrategiaTributaria;
+    }
+
+    public double calcularValorTotal() {
+        double subtotal = new CalculoFinanceiroVisitor(this.valorBase).calcularTotal(this.estrutura);
+        double imposto = (estrategiaTributaria != null) ? estrategiaTributaria.calcularImposto(subtotal) : 0.0;
+        return subtotal + imposto;
     }
 
     @Override
