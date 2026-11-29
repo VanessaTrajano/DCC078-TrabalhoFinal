@@ -1,7 +1,10 @@
 package br.com.gestaocontratos.dominio;
 
+import br.com.gestaocontratos.estrutura.Clausula;
+import br.com.gestaocontratos.estrutura.SecaoContrato;
+import br.com.gestaocontratos.estrutura.TipoClausula;
+import br.com.gestaocontratos.estrutura.TipoClausulaFactory;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,222 +18,98 @@ class ContratoTest {
         contrato = new ContratoBuilder()
                 .setCodigo(1)
                 .setTitulo("Contrato Padrão")
-                .setContratante(new Parte("Empresa A", "11.111.111/0001-11"))
-                .setContratado(new Parte("Empresa B", "22.222.222/0001-22"))
-                .setValorBase(5000.0)
+                .setContratante("Empresa A")
+                .setContratado("Empresa B")
+                .setValorBase(1000.0)
                 .build();
     }
 
-    @Nested
-    class CicloDeVidaTest {
+    @Test
+    void deveAprovarContratoRascunho() {
+        contrato.aprovar();
+        assertEquals(ContratoEstadoAprovado.getInstance(), contrato.getEstado());
+    }
 
-        // --- Rascunho ---
+    @Test
+    void deveCancelarContratoRascunho() {
+        contrato.cancelar();
+        assertEquals(ContratoEstadoCancelado.getInstance(), contrato.getEstado());
+    }
 
-        @Test
-        void deveEnviarContratoRascunhoParaRevisao() {
-            assertTrue(contrato.enviarParaRevisao());
-            assertEquals(ContratoEstadoEmRevisao.getInstance(), contrato.getEstado());
-        }
+    @Test
+    void deveCancelarContratoAprovado() {
+        contrato.aprovar();
+        contrato.cancelar();
+        assertEquals(ContratoEstadoCancelado.getInstance(), contrato.getEstado());
+    }
 
-        @Test
-        void deveCancelarContratoRascunho() {
-            assertTrue(contrato.cancelar());
-            assertEquals(ContratoEstadoCancelado.getInstance(), contrato.getEstado());
-        }
+    @Test
+    void naoDeveAprovarContratoJaAprovado() {
+        contrato.aprovar();
+        assertFalse(contrato.aprovar());
+    }
 
-        @Test
-        void naoDeveAprovarContratoRascunho() {
-            assertFalse(contrato.aprovar());
-            assertEquals(ContratoEstadoRascunho.getInstance(), contrato.getEstado());
-        }
+    @Test
+    void naoDeveAprovarContratoCancelado() {
+        contrato.cancelar();
+        assertFalse(contrato.aprovar());
+    }
 
-        @Test
-        void naoDeveAssinarContratoRascunho() {
-            assertFalse(contrato.assinar());
-            assertEquals(ContratoEstadoRascunho.getInstance(), contrato.getEstado());
-        }
+    @Test
+    void naoDeveCancelarContratoJaCancelado() {
+        contrato.cancelar();
+        assertFalse(contrato.cancelar());
+    }
 
-        @Test
-        void naoDeveRetornarParaRascunhoContratoJaEmRascunho() {
-            assertFalse(contrato.retornarParaRascunho());
-        }
+    @Test
+    void deveArmazenarEstadosNoHistorico() {
+        contrato.aprovar();
+        contrato.cancelar();
+        assertEquals(3, contrato.getEstados().size());
+    }
 
-        // --- Em Revisão ---
+    @Test
+    void deveRestaurarEstadoInicial() {
+        contrato.aprovar();
+        contrato.restauraEstado(0);
+        assertEquals(ContratoEstadoRascunho.getInstance(), contrato.getEstado());
+    }
 
-        @Test
-        void deveAprovarContratoEmRevisao() {
-            contrato.enviarParaRevisao();
-            assertTrue(contrato.aprovar());
-            assertEquals(ContratoEstadoAprovado.getInstance(), contrato.getEstado());
-        }
+    @Test
+    void deveRestaurarEstadoAnterior() {
+        contrato.aprovar();
+        contrato.cancelar();
+        contrato.restauraEstado(1);
+        assertEquals(ContratoEstadoAprovado.getInstance(), contrato.getEstado());
+    }
 
-        @Test
-        void deveRetornarContratoEmRevisaoParaRascunho() {
-            contrato.enviarParaRevisao();
-            assertTrue(contrato.retornarParaRascunho());
-            assertEquals(ContratoEstadoRascunho.getInstance(), contrato.getEstado());
-        }
-
-        @Test
-        void deveCancelarContratoEmRevisao() {
-            contrato.enviarParaRevisao();
-            assertTrue(contrato.cancelar());
-            assertEquals(ContratoEstadoCancelado.getInstance(), contrato.getEstado());
-        }
-
-        @Test
-        void naoDeveAssinarContratoEmRevisao() {
-            contrato.enviarParaRevisao();
-            assertFalse(contrato.assinar());
-            assertEquals(ContratoEstadoEmRevisao.getInstance(), contrato.getEstado());
-        }
-
-        @Test
-        void naoDeveEnviarNovamenteParaRevisaoContratoEmRevisao() {
-            contrato.enviarParaRevisao();
-            assertFalse(contrato.enviarParaRevisao());
-        }
-
-        // --- Aprovado ---
-
-        @Test
-        void deveAssinarContratoAprovado() {
-            contrato.enviarParaRevisao();
-            contrato.aprovar();
-            assertTrue(contrato.assinar());
-            assertEquals(ContratoEstadoAssinado.getInstance(), contrato.getEstado());
-        }
-
-        @Test
-        void deveCancelarContratoAprovado() {
-            contrato.enviarParaRevisao();
-            contrato.aprovar();
-            assertTrue(contrato.cancelar());
-            assertEquals(ContratoEstadoCancelado.getInstance(), contrato.getEstado());
-        }
-
-        @Test
-        void naoDeveEnviarParaRevisaoContratoAprovado() {
-            contrato.enviarParaRevisao();
-            contrato.aprovar();
-            assertFalse(contrato.enviarParaRevisao());
-        }
-
-        @Test
-        void naoDeveRetornarParaRascunhoContratoAprovado() {
-            contrato.enviarParaRevisao();
-            contrato.aprovar();
-            assertFalse(contrato.retornarParaRascunho());
-        }
-
-        // --- Estados Finais ---
-
-        @Test
-        void naoDevePermitirTransicoesEmContratoAssinado() {
-            contrato.enviarParaRevisao();
-            contrato.aprovar();
-            contrato.assinar();
-
-            assertFalse(contrato.enviarParaRevisao());
-            assertFalse(contrato.aprovar());
-            assertFalse(contrato.assinar());
-            assertFalse(contrato.retornarParaRascunho());
-            assertFalse(contrato.cancelar());
-            assertEquals(ContratoEstadoAssinado.getInstance(), contrato.getEstado());
-        }
-
-        @Test
-        void naoDevePermitirTransicoesEmContratoCancelado() {
-            contrato.cancelar();
-
-            assertFalse(contrato.enviarParaRevisao());
-            assertFalse(contrato.aprovar());
-            assertFalse(contrato.assinar());
-            assertFalse(contrato.retornarParaRascunho());
-            assertFalse(contrato.cancelar());
-            assertEquals(ContratoEstadoCancelado.getInstance(), contrato.getEstado());
+    @Test
+    void deveRetornarExcecaoParaIndiceInvalidoNaRestauracao() {
+        try {
+            contrato.restauraEstado(5);
+            fail();
+        } catch (IllegalArgumentException e) {
+            assertEquals("Índice inválido", e.getMessage());
         }
     }
 
-    @Nested
-    class HistoricoTest {
-
-        @Test
-        void deveArmazenarHistoricoDeEstados() {
-            contrato.enviarParaRevisao();
-            contrato.aprovar();
-            contrato.assinar();
-
-            assertEquals(4, contrato.getEstados().size());
-        }
-
-        @Test
-        void deveRestaurarEstadoInicial() {
-            contrato.enviarParaRevisao();
-            contrato.aprovar();
-
-            contrato.restauraEstado(0);
-            assertEquals(ContratoEstadoRascunho.getInstance(), contrato.getEstado());
-        }
-
-        @Test
-        void deveRestaurarEstadoAnterior() {
-            contrato.enviarParaRevisao();
-            contrato.aprovar();
-            contrato.cancelar();
-
-            contrato.restauraEstado(2);
-            assertEquals(ContratoEstadoAprovado.getInstance(), contrato.getEstado());
-        }
-
-        @Test
-        void deveRetornarExcecaoParaIndiceNegativo() {
-            try {
-                contrato.restauraEstado(-1);
-                fail();
-            } catch (IllegalArgumentException e) {
-                assertEquals("Índice inválido", e.getMessage());
-            }
-        }
-
-        @Test
-        void deveRetornarExcecaoParaIndiceAcimaDoLimite() {
-            try {
-                contrato.restauraEstado(1);
-                fail();
-            } catch (IllegalArgumentException e) {
-                assertEquals("Índice inválido", e.getMessage());
-            }
-        }
+    @Test
+    void deveIniciarCloneComoRascunho() throws CloneNotSupportedException {
+        contrato.aprovar();
+        Contrato clone = contrato.clone();
+        assertEquals(ContratoEstadoRascunho.getInstance(), clone.getEstado());
     }
 
-    @Nested
-    class ClonagemTest {
+    @Test
+    void deveClonarContratoComCopiaProfundaDaEstrutura() throws CloneNotSupportedException {
+        TipoClausula tipo = TipoClausulaFactory.getTipoClausula("Multa", "Multa por atraso");
+        SecaoContrato secao = new SecaoContrato("Financeiro");
+        secao.adicionarElemento(new Clausula("Cláusula 1", tipo, "valorBase * 0.10"));
+        contrato.setEstrutura(secao);
 
-        @Test
-        void deveClonarContratoComCopiaProfundaDasPartes() throws CloneNotSupportedException {
-            Contrato clone = contrato.clone();
-            clone.setCodigo(2);
-            clone.getContratante().setNome("Empresa Alterada");
-            clone.getContratado().setDocumento("99.999.999/0001-99");
+        Contrato clone = contrato.clone();
+        clone.getEstrutura().setTitulo("Financeiro Alterado");
 
-            assertEquals("Empresa A", contrato.getContratante().getNome());
-            assertEquals("22.222.222/0001-22", contrato.getContratado().getDocumento());
-            assertEquals("Empresa Alterada", clone.getContratante().getNome());
-            assertEquals("99.999.999/0001-99", clone.getContratado().getDocumento());
-        }
-
-        @Test
-        void deveIniciarContratoClonadoComoRascunhoComHistoricoProprio() throws CloneNotSupportedException {
-            contrato.enviarParaRevisao();
-            contrato.aprovar();
-
-            Contrato clone = contrato.clone();
-
-            assertEquals(ContratoEstadoAprovado.getInstance(), contrato.getEstado());
-            assertEquals(3, contrato.getEstados().size());
-            assertEquals(ContratoEstadoRascunho.getInstance(), clone.getEstado());
-            assertEquals(1, clone.getEstados().size());
-        }
+        assertEquals("Financeiro", contrato.getEstrutura().getTitulo());
     }
 }

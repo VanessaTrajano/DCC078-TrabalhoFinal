@@ -1,73 +1,74 @@
 package br.com.gestaocontratos.dominio;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class NotificadorObserverTest {
 
-    private Contrato contrato;
-
-    @BeforeEach
-    void setUp() {
-        contrato = new ContratoBuilder()
-                .setCodigo(50)
-                .setTitulo("Contrato de Locação")
-                .setContratante(new Parte("Locador", "11.111.111/0001-11"))
-                .setContratado(new Parte("Locatário", "22.222.222/0001-22"))
+    @Test
+    void deveNotificarObservadorAoMudarEstado() {
+        Contrato contrato = new ContratoBuilder()
+                .setCodigo(10)
+                .setTitulo("Contrato SaaS")
+                .setContratante("Empresa A")
+                .setContratado("Empresa B")
                 .setValorBase(3000.0)
                 .build();
-    }
 
-    @Test
-    void deveNotificarDestinatarioAoMudarEstado() {
         NotificadorObserver notificador = new NotificadorObserver("Jurídico");
         notificador.acompanhar(contrato);
 
-        contrato.enviarParaRevisao();
+        contrato.aprovar();
 
         assertEquals(
-                "Jurídico, atualização no Contrato{codigo=50, titulo='Contrato de Locação', estado=Em Revisão} -> Em Revisão",
+                "Jurídico, atualização no Contrato{codigo=10, titulo='Contrato SaaS', estado=Aprovado} -> Aprovado",
                 notificador.getUltimaNotificacao()
         );
     }
 
     @Test
-    void deveNotificarMultiplosDestinatarios() {
-        NotificadorObserver juridico = new NotificadorObserver("Jurídico");
-        NotificadorObserver financeiro = new NotificadorObserver("Financeiro");
-        juridico.acompanhar(contrato);
-        financeiro.acompanhar(contrato);
+    void deveNotificarObservadorAoRestaurarEstado() {
+        Contrato contrato = new ContratoBuilder()
+                .setCodigo(10)
+                .setTitulo("Contrato SaaS")
+                .setContratante("Empresa A")
+                .setContratado("Empresa B")
+                .setValorBase(3000.0)
+                .build();
 
-        contrato.enviarParaRevisao();
+        NotificadorObserver notificador = new NotificadorObserver("Financeiro");
+        notificador.acompanhar(contrato);
+
+        contrato.aprovar();
+        contrato.restauraEstado(0);
 
         assertEquals(
-                "Jurídico, atualização no Contrato{codigo=50, titulo='Contrato de Locação', estado=Em Revisão} -> Em Revisão",
-                juridico.getUltimaNotificacao()
-        );
-        assertEquals(
-                "Financeiro, atualização no Contrato{codigo=50, titulo='Contrato de Locação', estado=Em Revisão} -> Em Revisão",
-                financeiro.getUltimaNotificacao()
+                "Financeiro, atualização no Contrato{codigo=10, titulo='Contrato SaaS', estado=Rascunho} -> Restaurado para: Rascunho",
+                notificador.getUltimaNotificacao()
         );
     }
 
     @Test
-    void naoDeveNotificarDestinatarioNaoInscrito() {
-        NotificadorObserver diretoria = new NotificadorObserver("Diretoria");
+    void naoDeveNotificarObservadorNaoInscrito() {
+        Contrato contrato = new Contrato();
+        NotificadorObserver notificador = new NotificadorObserver("Diretoria");
 
-        contrato.enviarParaRevisao();
+        contrato.aprovar();
 
-        assertNull(diretoria.getUltimaNotificacao());
+        assertNull(notificador.getUltimaNotificacao());
     }
 
     @Test
     void naoDeveNotificarQuandoTransicaoForInvalida() {
-        NotificadorObserver juridico = new NotificadorObserver("Jurídico");
-        juridico.acompanhar(contrato);
+        Contrato contrato = new Contrato();
+        contrato.cancelar();
 
-        contrato.assinar();
+        NotificadorObserver notificador = new NotificadorObserver("Jurídico");
+        notificador.acompanhar(contrato);
 
-        assertNull(juridico.getUltimaNotificacao());
+        contrato.aprovar();
+
+        assertNull(notificador.getUltimaNotificacao());
     }
 }

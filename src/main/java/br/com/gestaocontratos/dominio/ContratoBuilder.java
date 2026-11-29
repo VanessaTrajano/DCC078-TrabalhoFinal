@@ -1,5 +1,7 @@
 package br.com.gestaocontratos.dominio;
 
+import br.com.gestaocontratos.estrutura.SecaoContrato;
+
 public class ContratoBuilder {
 
     private Contrato contrato;
@@ -8,7 +10,6 @@ public class ContratoBuilder {
         this.contrato = new Contrato();
     }
 
-    // Integração Builder + Prototype
     public ContratoBuilder(Contrato modelo) throws CloneNotSupportedException {
         if (modelo == null) {
             throw new IllegalArgumentException("Modelo de contrato inválido");
@@ -23,10 +24,10 @@ public class ContratoBuilder {
         if (contrato.getTitulo() == null || contrato.getTitulo().trim().isEmpty()) {
             throw new IllegalArgumentException("Título do contrato inválido");
         }
-        if (contrato.getContratante() == null) {
+        if (contrato.getContratante() == null || contrato.getContratante().trim().isEmpty()) {
             throw new IllegalArgumentException("Contratante obrigatório");
         }
-        if (contrato.getContratado() == null) {
+        if (contrato.getContratado() == null || contrato.getContratado().trim().isEmpty()) {
             throw new IllegalArgumentException("Contratado obrigatório");
         }
         if (contrato.getValorBase() < 0) {
@@ -45,18 +46,23 @@ public class ContratoBuilder {
         return this;
     }
 
-    public ContratoBuilder setContratante(Parte contratante) {
+    public ContratoBuilder setContratante(String contratante) {
         contrato.setContratante(contratante);
         return this;
     }
 
-    public ContratoBuilder setContratado(Parte contratado) {
+    public ContratoBuilder setContratado(String contratado) {
         contrato.setContratado(contratado);
         return this;
     }
 
     public ContratoBuilder setValorBase(double valorBase) {
         contrato.setValorBase(valorBase);
+        return this;
+    }
+
+    public ContratoBuilder setEstrutura(SecaoContrato estrutura) {
+        contrato.setEstrutura(estrutura);
         return this;
     }
 }

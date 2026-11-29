@@ -15,8 +15,8 @@ public class ContratoEstadoRascunho extends ContratoEstado {
     }
 
     @Override
-    public boolean enviarParaRevisao(Contrato contrato) {
-        contrato.setEstado(ContratoEstadoEmRevisao.getInstance());
+    public boolean aprovar(Contrato contrato) {
+        contrato.setEstado(ContratoEstadoAprovado.getInstance());
         return true;
     }
 

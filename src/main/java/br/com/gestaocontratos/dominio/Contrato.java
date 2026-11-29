@@ -1,5 +1,7 @@
 package br.com.gestaocontratos.dominio;
 
+import br.com.gestaocontratos.estrutura.SecaoContrato;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Observable;
@@ -8,9 +10,10 @@ public class Contrato extends Observable implements Cloneable {
 
     private int codigo;
     private String titulo;
-    private Parte contratante;
-    private Parte contratado;
+    private String contratante;
+    private String contratado;
     private double valorBase;
+    private SecaoContrato estrutura;
     private ContratoEstado estado;
     private List<ContratoEstado> memento = new ArrayList<>();
 
@@ -18,8 +21,6 @@ public class Contrato extends Observable implements Cloneable {
         this.estado = ContratoEstadoRascunho.getInstance();
         this.memento.add(this.estado);
     }
-
-    // --- Controle de Estado (State + Memento + Observer) ---
 
     public ContratoEstado getEstado() {
         return this.estado;
@@ -36,27 +37,13 @@ public class Contrato extends Observable implements Cloneable {
         notifyObservers(this.estado.getEstado());
     }
 
-    public boolean enviarParaRevisao() {
-        return estado.enviarParaRevisao(this);
-    }
-
     public boolean aprovar() {
         return estado.aprovar(this);
-    }
-
-    public boolean assinar() {
-        return estado.assinar(this);
-    }
-
-    public boolean retornarParaRascunho() {
-        return estado.retornarParaRascunho(this);
     }
 
     public boolean cancelar() {
         return estado.cancelar(this);
     }
-
-    // --- Histórico (Memento) ---
 
     public void restauraEstado(int indice) {
         if (indice < 0 || indice > this.memento.size() - 1) {
@@ -71,25 +58,17 @@ public class Contrato extends Observable implements Cloneable {
         return this.memento;
     }
 
-    // --- Clonagem (Prototype) ---
-
     @Override
     public Contrato clone() throws CloneNotSupportedException {
         Contrato contratoClone = (Contrato) super.clone();
-        if (this.contratante != null) {
-            contratoClone.contratante = this.contratante.clone();
+        if (this.estrutura != null) {
+            contratoClone.estrutura = this.estrutura.clone();
         }
-        if (this.contratado != null) {
-            contratoClone.contratado = this.contratado.clone();
-        }
-        // Novo contrato clonado nasce como Rascunho e com histórico próprio
         contratoClone.estado = ContratoEstadoRascunho.getInstance();
         contratoClone.memento = new ArrayList<>();
         contratoClone.memento.add(contratoClone.estado);
         return contratoClone;
     }
-
-    // --- Getters e Setters ---
 
     public int getCodigo() {
         return codigo;
@@ -107,19 +86,19 @@ public class Contrato extends Observable implements Cloneable {
         this.titulo = titulo;
     }
 
-    public Parte getContratante() {
+    public String getContratante() {
         return contratante;
     }
 
-    public void setContratante(Parte contratante) {
+    public void setContratante(String contratante) {
         this.contratante = contratante;
     }
 
-    public Parte getContratado() {
+    public String getContratado() {
         return contratado;
     }
 
-    public void setContratado(Parte contratado) {
+    public void setContratado(String contratado) {
         this.contratado = contratado;
     }
 
@@ -129,6 +108,14 @@ public class Contrato extends Observable implements Cloneable {
 
     public void setValorBase(double valorBase) {
         this.valorBase = valorBase;
+    }
+
+    public SecaoContrato getEstrutura() {
+        return estrutura;
+    }
+
+    public void setEstrutura(SecaoContrato estrutura) {
+        this.estrutura = estrutura;
     }
 
     @Override
