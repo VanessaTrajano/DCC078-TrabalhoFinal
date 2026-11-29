@@ -7,8 +7,11 @@ import java.util.List;
 import java.util.Observable;
 import br.com.gestaocontratos.estrutura.CalculoFinanceiroVisitor;
 import br.com.gestaocontratos.operacoes.EstrategiaTributaria;
+import br.com.gestaocontratos.acesso.IContrato;
+import br.com.gestaocontratos.acesso.Usuario;
+import java.util.Arrays;
 
-public class Contrato extends Observable implements Cloneable {
+public class Contrato extends Observable implements Cloneable, IContrato {
 
     private int codigo;
     private String titulo;
@@ -142,5 +145,15 @@ public class Contrato extends Observable implements Cloneable {
                 ", titulo='" + titulo + '\'' +
                 ", estado=" + estado.getEstado() +
                 '}';
+    }
+
+    @Override
+    public List<String> obterDadosBasicos() {
+        return Arrays.asList(String.valueOf(this.codigo), this.titulo, this.getNomeEstado());
+    }
+
+    @Override
+    public double obterValorTotal(Usuario usuario) {
+        return this.calcularValorTotal();
     }
 }
