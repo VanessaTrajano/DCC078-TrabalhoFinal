@@ -4348,7 +4348,7 @@
 											"top": 727,
 											"width": 128.1181640625,
 											"height": 13,
-											"text": "ApiDocSignLegada"
+											"text": "ApiDocuSignLegada"
 										},
 										{
 											"_type": "LabelView",
@@ -25083,7 +25083,7 @@
 					"_parent": {
 						"$ref": "AAAAAAFF+qBWK6M3Z8Y="
 					},
-					"name": "ApiDocSignLegada"
+					"name": "ApiDocuSignLegada"
 				},
 				{
 					"_type": "UMLClass",
